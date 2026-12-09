@@ -1,0 +1,520 @@
+// =============================================================================
+// Egg Farm Management System — database schema
+// Phase 1 tables only. Phase 2–4 tables are designed in docs/phase-1/b-database-design.md
+// and will be added in their own phases.
+//
+// Conventions (see design doc, section 1):
+//  - Every table: id (UUID), created_at, updated_at, created_by, deleted_at (soft delete).
+//  - Synced tables also: farm_id, sync_seq (set by a database trigger), device_id.
+//  - "Unique while active" rules are partial unique indexes (WHERE deleted_at IS NULL).
+//  - CHECK constraints and triggers live in the migration SQL (Prisma cannot express them).
+// =============================================================================
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+  previewFeatures     = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -----------------------------------------------------------------------------
+// Enums
+// -----------------------------------------------------------------------------
+
+enum UserRole {
+  OWNER
+  MANAGER
+  WORKER
+
+  @@map("user_role")
+}
+
+enum FlockStage {
+  REARING
+  LAYING
+  CLOSED
+
+  @@map("flock_stage")
+}
+
+enum CollectionSession {
+  MORNING
+  EVENING
+
+  @@map("collection_session")
+}
+
+enum MortalityType {
+  DEATH
+  CULL
+
+  @@map("mortality_type")
+}
+
+enum MortalityCause {
+  DISEASE
+  HEAT
+  PREDATOR
+  INJURY
+  UNKNOWN
+  OTHER
+
+  @@map("mortality_cause")
+}
+
+enum HealthType {
+  VACCINATION
+  TREATMENT
+  OBSERVATION
+  VET_VISIT
+
+  @@map("health_type")
+}
+
+enum HealthMethod {
+  DRINKING_WATER
+  INJECTION
+  EYE_DROP
+  SPRAY
+  FEED
+  OTHER
+
+  @@map("health_method")
+}
+
+enum ConflictStatus {
+  PENDING
+  KEPT_EXISTING
+  REPLACED
+
+  @@map("conflict_status")
+}
+
+// -----------------------------------------------------------------------------
+// 1. farms
+// -----------------------------------------------------------------------------
+
+model Farm {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String    @db.VarChar(120)
+  currency            String    @default("UGX") @db.Char(3)
+  eggsPerTray         Int       @default(30) @map("eggs_per_tray") @db.SmallInt
+  timezone            String    @default("Africa/Kampala") @db.VarChar(40)
+  defaultLanguage     String    @default("en") @map("default_language") @db.VarChar(10)
+  feedTrackingEnabled Boolean   @default(false) @map("feed_tracking_enabled")
+  syncSeq             BigInt    @default(0) @map("sync_seq")
+  deviceId            String?   @map("device_id") @db.VarChar(64)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById         String?   @map("created_by") @db.Uuid
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  createdBy User? @relation("FarmCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  users          User[]             @relation("UserFarm")
+  houses         House[]
+  flocks         Flock[]
+  eggCollections EggCollection[]
+  mortalityLogs  MortalityLog[]
+  healthLogs     HealthLog[]
+  feedTypes      FeedType[]
+  feedLogs       FeedLog[]
+  corrections    RecordCorrection[]
+  syncConflicts  SyncConflict[]
+
+  @@index([syncSeq])
+  @@map("farms")
+}
+
+// -----------------------------------------------------------------------------
+// 2. users
+// -----------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId        String    @map("farm_id") @db.Uuid
+  fullName      String    @map("full_name") @db.VarChar(120)
+  phone         String    @db.VarChar(16)
+  pinHash       String    @map("pin_hash") @db.VarChar(100)
+  role          UserRole
+  isActive      Boolean   @default(true) @map("is_active")
+  mustChangePin Boolean   @default(true) @map("must_change_pin")
+  language      String    @default("en") @db.VarChar(10)
+  lastLoginAt   DateTime? @map("last_login_at") @db.Timestamptz(3)
+  syncSeq       BigInt    @default(0) @map("sync_seq")
+  deviceId      String?   @map("device_id") @db.VarChar(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm  @relation("UserFarm", fields: [farmId], references: [id], onDelete: Restrict)
+  createdBy User? @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  // Back-relations
+  createdUsers          User[]             @relation("UserCreatedBy")
+  createdFarms          Farm[]             @relation("FarmCreatedBy")
+  refreshTokens         RefreshToken[]     @relation("RefreshTokenUser")
+  createdRefreshTokens  RefreshToken[]     @relation("RefreshTokenCreatedBy")
+  loginAttempts         LoginAttempt[]     @relation("LoginAttemptCreatedBy")
+  createdHouses         House[]            @relation("HouseCreatedBy")
+  createdFlocks         Flock[]            @relation("FlockCreatedBy")
+  createdEggCollections EggCollection[]    @relation("EggCollectionCreatedBy")
+  createdMortalityLogs  MortalityLog[]     @relation("MortalityLogCreatedBy")
+  createdHealthLogs     HealthLog[]        @relation("HealthLogCreatedBy")
+  createdFeedTypes      FeedType[]         @relation("FeedTypeCreatedBy")
+  createdFeedLogs       FeedLog[]          @relation("FeedLogCreatedBy")
+  corrections           RecordCorrection[] @relation("RecordCorrectionCreatedBy")
+  raisedConflicts       SyncConflict[]     @relation("SyncConflictCreatedBy")
+  resolvedConflicts     SyncConflict[]     @relation("SyncConflictResolvedBy")
+  syncCursors           SyncCursor[]       @relation("SyncCursorUser")
+  createdSyncCursors    SyncCursor[]       @relation("SyncCursorCreatedBy")
+
+  @@unique([phone], map: "users_phone_active_key", where: raw("deleted_at IS NULL"))
+  @@index([farmId, syncSeq])
+  @@map("users")
+}
+
+// -----------------------------------------------------------------------------
+// 3. refresh_tokens
+// -----------------------------------------------------------------------------
+
+model RefreshToken {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.Char(64)
+  deviceId     String    @map("device_id") @db.VarChar(64)
+  userAgent    String?   @map("user_agent") @db.VarChar(255)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @unique @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById  String    @map("created_by") @db.Uuid
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user       User          @relation("RefreshTokenUser", fields: [userId], references: [id], onDelete: Restrict)
+  createdBy  User          @relation("RefreshTokenCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: Restrict)
+  replaces   RefreshToken? @relation("RefreshTokenRotation")
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// -----------------------------------------------------------------------------
+// 4. login_attempts
+// -----------------------------------------------------------------------------
+
+model LoginAttempt {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone       String    @db.VarChar(16)
+  ipAddress   String?   @map("ip_address") @db.VarChar(45)
+  succeeded   Boolean
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  createdBy User? @relation("LoginAttemptCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([phone, createdAt])
+  @@map("login_attempts")
+}
+
+// -----------------------------------------------------------------------------
+// 5. houses
+// -----------------------------------------------------------------------------
+
+model House {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId      String    @map("farm_id") @db.Uuid
+  name        String    @db.VarChar(60)
+  capacity    Int?
+  notes       String?
+  syncSeq     BigInt    @default(0) @map("sync_seq")
+  deviceId    String?   @map("device_id") @db.VarChar(64)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String    @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm    @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  createdBy User    @relation("HouseCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  flocks    Flock[]
+
+  @@unique([farmId, name], map: "houses_farm_name_active_key", where: raw("deleted_at IS NULL"))
+  @@index([farmId, syncSeq])
+  @@map("houses")
+}
+
+// -----------------------------------------------------------------------------
+// 6. flocks — the central entity
+// -----------------------------------------------------------------------------
+
+model Flock {
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId              String     @map("farm_id") @db.Uuid
+  houseId             String     @map("house_id") @db.Uuid
+  code                String     @db.VarChar(40)
+  breed               String?    @db.VarChar(80)
+  source              String?    @db.VarChar(120)
+  placementDate       DateTime   @map("placement_date") @db.Date
+  ageAtPlacementWeeks Int        @default(0) @map("age_at_placement_weeks") @db.SmallInt
+  initialCount        Int        @map("initial_count")
+  stage               FlockStage @default(REARING)
+  stageChangedAt      DateTime?  @map("stage_changed_at") @db.Timestamptz(3)
+  closedReason        String?    @map("closed_reason") @db.VarChar(200)
+  notes               String?
+  syncSeq             BigInt     @default(0) @map("sync_seq")
+  deviceId            String?    @map("device_id") @db.VarChar(64)
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById         String     @map("created_by") @db.Uuid
+  deletedAt           DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm  @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  house     House @relation(fields: [houseId], references: [id], onDelete: Restrict)
+  createdBy User  @relation("FlockCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  eggCollections EggCollection[]
+  mortalityLogs  MortalityLog[]
+  healthLogs     HealthLog[]
+  feedLogs       FeedLog[]
+
+  @@unique([farmId, code], map: "flocks_farm_code_active_key", where: raw("deleted_at IS NULL"))
+  @@index([farmId, syncSeq])
+  @@index([farmId, stage])
+  @@map("flocks")
+}
+
+// -----------------------------------------------------------------------------
+// 7. egg_collections
+// -----------------------------------------------------------------------------
+
+model EggCollection {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId         String            @map("farm_id") @db.Uuid
+  flockId        String            @map("flock_id") @db.Uuid
+  collectionDate DateTime          @map("collection_date") @db.Date
+  session        CollectionSession
+  healthyEggs    Int               @default(0) @map("healthy_eggs")
+  damagedEggs    Int               @default(0) @map("damaged_eggs")
+  notes          String?           @db.VarChar(500)
+  syncSeq        BigInt            @default(0) @map("sync_seq")
+  deviceId       String?           @map("device_id") @db.VarChar(64)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String            @map("created_by") @db.Uuid
+  deletedAt      DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm  @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  flock     Flock @relation(fields: [flockId], references: [id], onDelete: Restrict)
+  createdBy User  @relation("EggCollectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([flockId, collectionDate, session], map: "egg_collections_flock_date_session_active_key", where: raw("deleted_at IS NULL"))
+  @@index([farmId, collectionDate])
+  @@index([farmId, syncSeq])
+  @@map("egg_collections")
+}
+
+// -----------------------------------------------------------------------------
+// 8. mortality_logs
+// -----------------------------------------------------------------------------
+
+model MortalityLog {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId      String         @map("farm_id") @db.Uuid
+  flockId     String         @map("flock_id") @db.Uuid
+  logDate     DateTime       @map("log_date") @db.Date
+  count       Int
+  type        MortalityType
+  cause       MortalityCause
+  notes       String?        @db.VarChar(500)
+  syncSeq     BigInt         @default(0) @map("sync_seq")
+  deviceId    String?        @map("device_id") @db.VarChar(64)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String         @map("created_by") @db.Uuid
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm  @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  flock     Flock @relation(fields: [flockId], references: [id], onDelete: Restrict)
+  createdBy User  @relation("MortalityLogCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([flockId, logDate])
+  @@index([farmId, syncSeq])
+  @@map("mortality_logs")
+}
+
+// -----------------------------------------------------------------------------
+// 9. health_logs
+// -----------------------------------------------------------------------------
+
+model HealthLog {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId          String        @map("farm_id") @db.Uuid
+  flockId         String        @map("flock_id") @db.Uuid
+  logDate         DateTime      @map("log_date") @db.Date
+  type            HealthType
+  product         String?       @db.VarChar(120)
+  dose            String?       @db.VarChar(60)
+  method          HealthMethod?
+  withdrawalUntil DateTime?     @map("withdrawal_until") @db.Date
+  notes           String?       @db.VarChar(1000)
+  syncSeq         BigInt        @default(0) @map("sync_seq")
+  deviceId        String?       @map("device_id") @db.VarChar(64)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String        @map("created_by") @db.Uuid
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm  @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  flock     Flock @relation(fields: [flockId], references: [id], onDelete: Restrict)
+  createdBy User  @relation("HealthLogCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([flockId, logDate])
+  @@index([farmId, syncSeq])
+  @@map("health_logs")
+}
+
+// -----------------------------------------------------------------------------
+// 10. feed_types
+// -----------------------------------------------------------------------------
+
+model FeedType {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId      String    @map("farm_id") @db.Uuid
+  name        String    @db.VarChar(60)
+  isActive    Boolean   @default(true) @map("is_active")
+  syncSeq     BigInt    @default(0) @map("sync_seq")
+  deviceId    String?   @map("device_id") @db.VarChar(64)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String    @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm      @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  createdBy User      @relation("FeedTypeCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  feedLogs  FeedLog[]
+
+  @@unique([farmId, name], map: "feed_types_farm_name_active_key", where: raw("deleted_at IS NULL"))
+  @@index([farmId, syncSeq])
+  @@map("feed_types")
+}
+
+// -----------------------------------------------------------------------------
+// 11. feed_logs (optional module)
+// -----------------------------------------------------------------------------
+
+model FeedLog {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId      String    @map("farm_id") @db.Uuid
+  flockId     String    @map("flock_id") @db.Uuid
+  feedTypeId  String    @map("feed_type_id") @db.Uuid
+  logDate     DateTime  @map("log_date") @db.Date
+  quantityKg  Decimal   @map("quantity_kg") @db.Decimal(8, 1)
+  notes       String?   @db.VarChar(500)
+  syncSeq     BigInt    @default(0) @map("sync_seq")
+  deviceId    String?   @map("device_id") @db.VarChar(64)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String    @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm     @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  flock     Flock    @relation(fields: [flockId], references: [id], onDelete: Restrict)
+  feedType  FeedType @relation(fields: [feedTypeId], references: [id], onDelete: Restrict)
+  createdBy User     @relation("FeedLogCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([flockId, logDate])
+  @@index([farmId, syncSeq])
+  @@map("feed_logs")
+}
+
+// -----------------------------------------------------------------------------
+// 12. record_corrections — append-only correction history (BR-6)
+// -----------------------------------------------------------------------------
+
+model RecordCorrection {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId      String    @map("farm_id") @db.Uuid
+  entity      String    @db.VarChar(40)
+  recordId    String    @map("record_id") @db.Uuid
+  action      String    @db.VarChar(10)
+  oldValues   Json      @map("old_values")
+  newValues   Json?     @map("new_values")
+  reason      String    @db.VarChar(500)
+  syncSeq     BigInt    @default(0) @map("sync_seq")
+  deviceId    String?   @map("device_id") @db.VarChar(64)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String    @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  farm      Farm @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  createdBy User @relation("RecordCorrectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([entity, recordId])
+  @@index([farmId, syncSeq])
+  @@map("record_corrections")
+}
+
+// -----------------------------------------------------------------------------
+// 13. sync_conflicts — offline entries that clashed, awaiting manager review
+// -----------------------------------------------------------------------------
+
+model SyncConflict {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  farmId           String         @map("farm_id") @db.Uuid
+  entity           String         @db.VarChar(40)
+  incomingRecordId String         @map("incoming_record_id") @db.Uuid
+  existingRecordId String         @map("existing_record_id") @db.Uuid
+  payload          Json
+  reason           String         @db.VarChar(60)
+  status           ConflictStatus @default(PENDING)
+  resolvedById     String?        @map("resolved_by") @db.Uuid
+  resolvedAt       DateTime?      @map("resolved_at") @db.Timestamptz(3)
+  syncSeq          BigInt         @default(0) @map("sync_seq")
+  deviceId         String?        @map("device_id") @db.VarChar(64)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String         @map("created_by") @db.Uuid
+  deletedAt        DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  farm       Farm  @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  createdBy  User  @relation("SyncConflictCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  resolvedBy User? @relation("SyncConflictResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@unique([incomingRecordId], map: "sync_conflicts_incoming_record_key")
+  @@index([farmId, status])
+  @@index([farmId, syncSeq])
+  @@map("sync_conflicts")
+}
+
+// -----------------------------------------------------------------------------
+// 14. sync_cursors — last sync position of each phone
+// -----------------------------------------------------------------------------
+
+model SyncCursor {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  deviceId      String    @map("device_id") @db.VarChar(64)
+  lastPulledSeq BigInt    @default(0) @map("last_pulled_seq")
+  lastSyncedAt  DateTime? @map("last_synced_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String    @map("created_by") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user      User @relation("SyncCursorUser", fields: [userId], references: [id], onDelete: Restrict)
+  createdBy User @relation("SyncCursorCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([userId, deviceId])
+  @@map("sync_cursors")
+}

@@ -1,0 +1,7 @@
+node_modules
+dist
+build
+coverage
+client/dev-dist
+package-lock.json
+server/prisma/migrations
