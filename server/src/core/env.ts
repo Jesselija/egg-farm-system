@@ -14,9 +14,11 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
-  LOG_LEVEL: z
-    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-    .default('info'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
+  // Sync pull holds back rows younger than this (API design 5.4). Must stay above the
+  // 5-second transaction limit in production; tests set 0 so they do not have to wait.
+  SYNC_SETTLE_SECONDS: z.coerce.number().int().min(0).max(60).default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;

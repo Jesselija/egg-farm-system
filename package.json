@@ -4,7 +4,8 @@
   "private": true,
   "description": "Mobile-first, offline-first egg farm management system (PWA + REST API)",
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "engines": {
     "node": ">=22"
@@ -21,6 +22,12 @@
     "prettier": "^3.6.2"
   },
   "overrides": {
-    "effect": "^3.22.1"
+    "effect": "^3.22.1",
+    "workbox-build": {
+      "glob": "^15.0.3"
+    },
+    "glob": {
+      "minimatch": "^11.0.12"
+    }
   }
 }

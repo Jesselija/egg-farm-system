@@ -7,7 +7,19 @@ import { pinoHttp } from 'pino-http';
 import { env } from './core/env.js';
 import { errorHandler, notFoundHandler } from './core/errors.js';
 import { logger } from './core/logger.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { correctionsRouter } from './modules/corrections/corrections.routes.js';
+import { eggsRouter } from './modules/eggs/eggs.routes.js';
+import { farmRouter } from './modules/farm/farm.routes.js';
+import { feedRouter } from './modules/feed/feed.routes.js';
+import { flocksRouter } from './modules/flocks/flocks.routes.js';
+import { healthRouter } from './modules/health/health.routes.js';
+import { housesRouter } from './modules/houses/houses.routes.js';
+import { mortalityRouter } from './modules/mortality/mortality.routes.js';
+import { setupRouter } from './modules/setup/setup.routes.js';
+import { syncRouter } from './modules/sync/sync.routes.js';
 import { systemRouter } from './modules/system/system.routes.js';
+import { usersRouter } from './modules/users/users.routes.js';
 
 /**
  * Builds the Express application. Kept separate from index.ts (which starts
@@ -19,6 +31,10 @@ export function createApp() {
   // Behind the hosting provider's proxy: trust the first hop for client IPs (rate limiting).
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  // sync_seq columns are BIGINT; send them as plain JSON numbers.
+  app.set('json replacer', (_key: string, value: unknown) =>
+    typeof value === 'bigint' ? Number(value) : value,
+  );
 
   app.use(helmet());
   app.use(
@@ -54,6 +70,18 @@ export function createApp() {
   // Versioned API. Each feature module mounts its own router here.
   const v1 = Router();
   v1.use(systemRouter);
+  v1.use(setupRouter);
+  v1.use(authRouter);
+  v1.use(farmRouter);
+  v1.use(usersRouter);
+  v1.use(housesRouter);
+  v1.use(flocksRouter);
+  v1.use(eggsRouter);
+  v1.use(mortalityRouter);
+  v1.use(healthRouter);
+  v1.use(feedRouter);
+  v1.use(correctionsRouter);
+  v1.use(syncRouter);
   app.use('/api/v1', v1);
 
   app.use('/api', notFoundHandler);
