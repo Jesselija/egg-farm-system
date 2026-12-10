@@ -1,0 +1,126 @@
+@import 'tailwindcss';
+
+/*
+ * Farm colours and the system font (UI design 2, palette from the Figma design of
+ * 10 Dec 2026). The standard colour names are re-pointed to the farm palette, so every
+ * screen uses it: green = farm green, slate = sage greys, amber = egg gold.
+ * Nothing is downloaded.
+ */
+@theme {
+  --animate-shake: shake 0.4s;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-green-50: #eef5ee;
+  --color-green-100: #e8f3e9;
+  --color-green-200: #d4e7d4;
+  --color-green-300: #b5d898;
+  --color-green-600: #1d7340;
+  --color-green-700: #166534;
+  --color-green-800: #11532b;
+  --color-green-900: #15492f;
+  --color-green-950: #0a2518;
+
+  --color-slate-50: #f6f8f3;
+  --color-slate-100: #eef3ec;
+  --color-slate-200: #e1e8df;
+  --color-slate-300: #cbd8cc;
+  --color-slate-400: #94a898;
+  --color-slate-500: #5f7566;
+  --color-slate-600: #4f6856;
+  --color-slate-700: #42604c;
+  --color-slate-800: #254935;
+  --color-slate-900: #172a20;
+  --color-slate-950: #0f1d16;
+
+  --color-amber-50: #fff6df;
+  --color-amber-100: #fff0cc;
+  --color-amber-200: #f8dfaf;
+  --color-amber-300: #f7d690;
+  --color-amber-400: #f2c46a;
+  --color-amber-500: #f5bb54;
+  --color-amber-600: #e0a43a;
+  --color-amber-700: #8a5a0c;
+  --color-amber-800: #7b4b05;
+  --color-amber-900: #674509;
+  --color-amber-950: #352300;
+
+  --color-red-50: #fceae7;
+  --color-red-100: #f9dcd7;
+  --color-red-200: #f1c3bc;
+  --color-red-600: #b43c36;
+  --color-red-700: #9a3430;
+  --color-red-800: #922e29;
+  --color-red-900: #7a2622;
+
+  --color-sky-50: #eef3fb;
+  --color-sky-100: #eaf0fa;
+  --color-sky-200: #d5e0f2;
+  --color-sky-700: #3d527d;
+  --color-sky-800: #344e79;
+  --color-sky-900: #2b3f63;
+
+  /* Named farm colours used by the new design. */
+  --color-cream: #fff1cc;
+  --color-wheat: #fae8b8;
+  --color-leaf: #edf6e9;
+  --color-backdrop: #e9efe6;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: 16px;
+    color: var(--color-slate-900);
+    /* Outside the 480 px app column on wide screens. */
+    background: var(--color-backdrop);
+  }
+
+  /* Large counts line up nicely. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Visible focus for keyboard and accessibility tools (UI design 8). */
+  :focus-visible {
+    outline: 3px solid var(--color-green-700);
+    outline-offset: 2px;
+  }
+
+  /* Respect the phone's "reduce motion" setting. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Space for the iPhone home bar and notch. */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Small side-to-side shake for a wrong PIN. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-8px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+}

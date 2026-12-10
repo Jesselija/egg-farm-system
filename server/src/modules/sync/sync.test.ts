@@ -172,6 +172,107 @@ describe('sync push', () => {
     expect(delAgain.body.data.results[0].status).toBe('duplicate');
   });
 
+  it('corrects and deletes deaths, health and feed records the same way, keeping history', async () => {
+    const { team, flock } = await syncFarm();
+    await as(team.owner.token).patch('/api/v1/farm').send({ feedTrackingEnabled: true });
+    const types = await as(team.owner.token).get('/api/v1/feed-types');
+    const [chickMash, growersMash] = types.body.data as Array<{ id: string }>;
+
+    const deathsId = randomUUID();
+    const healthId = randomUUID();
+    const feedId = randomUUID();
+    const created = await push(team.worker.token, [
+      change('mortality_logs', 'create', {
+        id: deathsId,
+        flockId: flock.id,
+        logDate: day(0),
+        count: 4,
+        type: 'DEATH',
+        cause: 'HEAT',
+      }),
+      change('health_logs', 'create', {
+        id: healthId,
+        flockId: flock.id,
+        logDate: day(0),
+        type: 'OBSERVATION',
+        notes: 'Birds sneezing',
+      }),
+      change('feed_logs', 'create', {
+        id: feedId,
+        flockId: flock.id,
+        feedTypeId: chickMash!.id,
+        logDate: day(0),
+        quantityKg: 12.5,
+      }),
+    ]);
+    expect(created.body.data.results.map((r: { status: string }) => r.status)).toEqual([
+      'applied',
+      'applied',
+      'applied',
+    ]);
+
+    // Corrections, shaped as the phone sends them: the id and only the changed fields.
+    const corrected = await push(team.manager.token, [
+      change(
+        'mortality_logs',
+        'update',
+        { id: deathsId, count: 6, cause: 'DISEASE' },
+        'Two more found',
+      ),
+      change(
+        'health_logs',
+        'update',
+        { id: healthId, type: 'TREATMENT', product: 'Oxytetracycline', withdrawalUntil: day(5) },
+        'Vet gave treatment',
+      ),
+      change(
+        'feed_logs',
+        'update',
+        { id: feedId, feedTypeId: growersMash!.id, quantityKg: 13 },
+        'Wrong bag',
+      ),
+    ]);
+    const [deaths, health, feed] = corrected.body.data.results;
+    expect(deaths).toMatchObject({ status: 'applied', record: { count: 6, cause: 'DISEASE' } });
+    expect(health).toMatchObject({
+      status: 'applied',
+      record: { type: 'TREATMENT', product: 'Oxytetracycline' },
+    });
+    expect(feed).toMatchObject({ status: 'applied', record: { quantityKg: 13 } });
+
+    // A correction above the live count is refused like on the normal route.
+    const tooMany = await push(team.manager.token, [
+      change('mortality_logs', 'update', { id: deathsId, count: 500 }, 'Typo test'),
+    ]);
+    expect(tooMany.body.data.results[0].status).toBe('rejected');
+
+    const deleted = await push(team.manager.token, [
+      change('mortality_logs', 'delete', { id: deathsId }, 'Entered on the wrong flock'),
+      change('health_logs', 'delete', { id: healthId }, 'Entered twice by mistake'),
+      change('feed_logs', 'delete', { id: feedId }, 'Entered twice by mistake'),
+    ]);
+    expect(deleted.body.data.results.map((r: { status: string }) => r.status)).toEqual([
+      'applied',
+      'applied',
+      'applied',
+    ]);
+
+    // Every change is in the history with its reason, and the birds are back.
+    const history = await prisma.recordCorrection.findMany({ orderBy: { createdAt: 'asc' } });
+    expect(history.map((h) => `${h.entity}:${h.action}`)).toEqual([
+      'mortality_logs:UPDATE',
+      'health_logs:UPDATE',
+      'feed_logs:UPDATE',
+      'mortality_logs:DELETE',
+      'health_logs:DELETE',
+      'feed_logs:DELETE',
+    ]);
+    expect(history.every((h) => h.reason.length >= 5)).toBe(true);
+    const flockNow = await as(team.manager.token).get(`/api/v1/flocks/${flock.id}`);
+    expect(flockNow.body.data.liveCount).toBe(100);
+    expect(await prisma.mortalityLog.count({ where: { deletedAt: null } })).toBe(0);
+  });
+
   it('validates the request as a whole', async () => {
     const { team, flock } = await syncFarm();
     const one = change('egg_collections', 'create', eggBody(flock.id));
@@ -210,12 +311,34 @@ describe('sync pull', () => {
     expect(changes.flocks).toHaveLength(1);
     expect(changes.feedTypes).toHaveLength(3);
     expect(changes.eggCollections).toHaveLength(1);
-    expect(changes.flocks[0]).not.toHaveProperty('liveCount');
+    expect(changes.flocks[0]).toMatchObject({ liveCount: 100, withdrawalUntil: null });
 
     const next = await as(team.manager.token).get(`/api/v1/sync/pull?since=${nextSince}`);
     const total = Object.values(next.body.data.changes as Record<string, unknown[]>).flat();
     expect(total).toHaveLength(0);
     expect(next.body.data.nextSince).toBe(nextSince);
+  });
+
+  it('sends the flock again with its new live count when deaths are recorded', async () => {
+    const { team, flock } = await syncFarm();
+    const first = await as(team.worker.token).get('/api/v1/sync/pull');
+    await push(team.worker.token, [
+      change('mortality_logs', 'create', {
+        id: randomUUID(),
+        flockId: flock.id,
+        logDate: day(0),
+        count: 4,
+        type: 'DEATH',
+        cause: 'HEAT',
+      }),
+    ]);
+    const next = await as(team.worker.token).get(
+      `/api/v1/sync/pull?since=${first.body.data.nextSince}`,
+    );
+    expect(next.body.data.changes.flocks).toEqual([
+      expect.objectContaining({ id: flock.id, liveCount: 96 }),
+    ]);
+    expect(next.body.data.changes.mortalityLogs).toHaveLength(1);
   });
 
   it('never sends phone numbers or PIN hashes', async () => {

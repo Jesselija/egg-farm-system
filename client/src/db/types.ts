@@ -68,6 +68,12 @@ export interface Flock {
   stageChangedAt: string | null;
   closedReason: string | null;
   notes: string | null;
+  /** Live birds when the server sent this flock (already counts every synced death). */
+  liveCount: number;
+  /** Age in weeks when sent; the phone recalculates it each day. */
+  ageWeeks: number;
+  /** Egg-withdrawal end date in force when sent, or null. */
+  withdrawalUntil: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

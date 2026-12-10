@@ -159,11 +159,23 @@ export async function logout(options: { discardUnsent?: boolean } = {}): Promise
 /** Asks the server whether the farm still needs its first-time setup. */
 async function checkSetup(): Promise<SessionState> {
   try {
-    const { needsSetup } = await http.get<{ needsSetup: boolean }>('/setup/status', { auth: false });
+    const { needsSetup } = await http.get<{ needsSetup: boolean }>('/setup/status', {
+      auth: false,
+    });
     return needsSetup ? { status: 'needsSetup' } : { status: 'loggedOut' };
   } catch {
     return { status: 'loggedOut' };
   }
+}
+
+/**
+ * Asks again whether the farm needs setup. Called by the login screen, because when
+ * the app opened the server may have been asleep or the phone offline.
+ */
+export async function recheckSetup(): Promise<void> {
+  if (session.get().status !== 'loggedOut') return;
+  const state = await checkSetup();
+  if (state.status === 'needsSetup' && session.get().status === 'loggedOut') session.set(state);
 }
 
 /**

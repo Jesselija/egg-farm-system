@@ -9,7 +9,7 @@ afterAll(() => prisma.$disconnect());
 
 const validBody = () => ({
   farm: { name: 'Sunrise Layers' },
-  owner: { fullName: 'Farm Owner', phone: '0772 123 456', pin: '482913' },
+  owner: { fullName: 'Farm Owner', phone: '0772 123 456', pin: '4829' },
   deviceId: randomUUID(),
 });
 
@@ -90,7 +90,7 @@ describe('POST /api/v1/setup', () => {
     expect(res.body.error.details[0].path).toBe('owner.phone');
   });
 
-  it.each(['123456', '111111', '12345', 'abcdef'])(
+  it.each(['1234', '1111', '9876', '123', '12345', 'abcd'])(
     'rejects the weak or invalid PIN %s',
     async (pin) => {
       const body = validBody();

@@ -120,7 +120,11 @@ interface RequestOptions {
 }
 
 /** Sends a request and returns the `data` part of the answer. */
-export async function api<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+export async function api<T>(
+  method: string,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const withToken = options.auth ?? true;
   if (withToken && !accessToken && !(await refreshAccessToken())) {
     throw new ApiError(401, 'UNAUTHENTICATED', 'Please log in again.');

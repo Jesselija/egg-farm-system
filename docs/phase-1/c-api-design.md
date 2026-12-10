@@ -138,7 +138,7 @@ Checks the server and database are up. The app also calls it to wake a sleeping 
 ```json
 {
   "farm": { "name": "Example Poultry Farm" },
-  "owner": { "fullName": "Farm Owner", "phone": "0772123456", "pin": "482913" },
+  "owner": { "fullName": "Farm Owner", "phone": "0772123456", "pin": "4829" },
   "deviceId": "7d1f0c2e-3b5a-4f61-9c0e-2a8b7e6d5f41"
 }
 ```
@@ -162,7 +162,7 @@ Errors: `409 SETUP_ALREADY_DONE`, `400 VALIDATION_FAILED`.
 
 #### `POST /api/v1/auth/login`
 ```json
-{ "phone": "0772123456", "pin": "482913", "deviceId": "7d1f0c2e-3b5a-4f61-9c0e-2a8b7e6d5f41" }
+{ "phone": "0772123456", "pin": "4829", "deviceId": "7d1f0c2e-3b5a-4f61-9c0e-2a8b7e6d5f41" }
 ```
 `200` — same body shape as setup (`accessToken`, `expiresIn`, `user`, `farm`) + refresh cookie.
 Errors: `401 INVALID_CREDENTIALS` (same message whether the phone or PIN is wrong), `403 ACCOUNT_INACTIVE`, `429 TOO_MANY_ATTEMPTS` with `"retryAfterSeconds": 840` in `details`.
@@ -185,9 +185,9 @@ Revokes the current refresh token and clears the cookie. `204 No Content`.
 
 #### `POST /api/v1/auth/change-pin`
 ```json
-{ "currentPin": "000000", "newPin": "731508" }
+{ "currentPin": "0000", "newPin": "7315" }
 ```
-Rules: new PIN 6–8 digits, not all the same digit, not `123456`/`654321`, different from current. Sets `must_change_pin = false`, revokes the user's other refresh tokens.
+Rules: new PIN exactly 4 digits, not one digit repeated (`1111`), not a run up or down (`1234`, `9876`), different from current. The same rules apply to `temporaryPin` and the setup PIN; a login PIN must be 4 digits. Sets `must_change_pin = false`, revokes the user's other refresh tokens.
 `200 { "data": { "ok": true } }` · Errors: `401 INVALID_CREDENTIALS`, `400 VALIDATION_FAILED`.
 
 ### 4.4 Farm
@@ -211,7 +211,7 @@ Query: `?includeInactive=true`.
 
 #### `POST /api/v1/users` — owner (any role except OWNER), manager (WORKER only)
 ```json
-{ "fullName": "Sarah Nakato", "phone": "0701555222", "role": "WORKER", "temporaryPin": "105938" }
+{ "fullName": "Sarah Nakato", "phone": "0701555222", "role": "WORKER", "temporaryPin": "1059" }
 ```
 `201` returns the user (never the PIN). Errors: `409 ALREADY_EXISTS` (phone), `403 FORBIDDEN`.
 
@@ -223,7 +223,7 @@ Setting `isActive: false` revokes all the user's refresh tokens. Nobody can deac
 
 #### `POST /api/v1/users/:id/reset-pin` — owner, manager (workers only)
 ```json
-{ "temporaryPin": "662017" }
+{ "temporaryPin": "6620" }
 ```
 Sets `must_change_pin = true`, revokes the user's refresh tokens. `200 { "data": { "ok": true } }`.
 
@@ -373,7 +373,7 @@ These follow **exactly the same pattern** as egg collections (`GET` list with `f
 |---|---|---|---|
 | Mortality | `/api/v1/mortality-logs` | `{ "id", "flockId", "logDate", "count": 3, "type": "DEATH", "cause": "HEAT", "notes" }` | `count` ≤ live birds → else `422 LIVE_COUNT_EXCEEDED`; flock not `CLOSED` |
 | Health | `/api/v1/health-logs` | `{ "id", "flockId", "logDate", "type": "VACCINATION", "product": "Newcastle (Lasota)", "dose": "1 vial per 1000 birds", "method": "DRINKING_WATER", "withdrawalUntil": null, "notes": null }` | Worker: `type` must be `OBSERVATION` and `notes` required; `product` required for `VACCINATION`/`TREATMENT` |
-| Feed types | `/api/v1/feed-types` | `{ "id", "name": "Layers Mash" }` | Read: all. Create/`PATCH` (`name`, `isActive`): owner, manager. No delete — use `isActive: false`. |
+| Feed types | `/api/v1/feed-types` | `{ "id", "name": "Layers Mash" }` | Read: all. Create/`PATCH` (`name`, `isActive`): owner, manager. No delete — use `isActive: false`. Names are unique on the farm ignoring capital letters ("layers mash" = "Layers Mash"): `409 ALREADY_EXISTS`. |
 | Feed logs | `/api/v1/feed-logs` | `{ "id", "flockId", "feedTypeId", "logDate", "quantityKg": 12.5, "notes" }` | All routes return `403 FEED_TRACKING_DISABLED` when the farm switch is off; `quantityKg` > 0, max 1 decimal |
 
 ### 4.10 Record corrections

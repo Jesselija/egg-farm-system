@@ -21,7 +21,7 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 const WORKER_PHONE = '0701555222';
-const WORKER_PIN = '105938';
+const WORKER_PIN = '1059';
 
 async function farmWithWorker(overrides: { isActive?: boolean; mustChangePin?: boolean } = {}) {
   const owner = await setupFarm();
@@ -55,7 +55,7 @@ describe('POST /api/v1/auth/login', () => {
 
   it('gives the same answer for a wrong PIN and an unknown phone', async () => {
     await farmWithWorker();
-    const wrongPin = await login(WORKER_PHONE, '999999');
+    const wrongPin = await login(WORKER_PHONE, '9999');
     const unknownPhone = await login('0788000000', WORKER_PIN);
     const badPhone = await login('hello', WORKER_PIN);
     for (const res of [wrongPin, unknownPhone, badPhone]) {
@@ -70,7 +70,7 @@ describe('POST /api/v1/auth/login', () => {
   it('locks the phone number after 5 wrong PINs, even if the 6th is right', async () => {
     await farmWithWorker();
     for (let i = 0; i < 5; i += 1) {
-      expect((await login(WORKER_PHONE, '999999')).status).toBe(401);
+      expect((await login(WORKER_PHONE, '9999')).status).toBe(401);
     }
     const res = await login(WORKER_PHONE, WORKER_PIN);
     expect(res.status).toBe(429);
@@ -80,7 +80,7 @@ describe('POST /api/v1/auth/login', () => {
 
   it('unlocks once the 15-minute window has passed', async () => {
     await farmWithWorker();
-    for (let i = 0; i < 5; i += 1) await login(WORKER_PHONE, '999999');
+    for (let i = 0; i < 5; i += 1) await login(WORKER_PHONE, '9999');
     await prisma.loginAttempt.updateMany({
       data: { createdAt: new Date(Date.now() - LOCKOUT_WINDOW_MS - 1000) },
     });
@@ -89,9 +89,9 @@ describe('POST /api/v1/auth/login', () => {
 
   it('resets the count after a successful login', async () => {
     await farmWithWorker();
-    for (let i = 0; i < 4; i += 1) await login(WORKER_PHONE, '999999');
+    for (let i = 0; i < 4; i += 1) await login(WORKER_PHONE, '9999');
     expect((await login(WORKER_PHONE, WORKER_PIN)).status).toBe(200);
-    for (let i = 0; i < 4; i += 1) await login(WORKER_PHONE, '999999');
+    for (let i = 0; i < 4; i += 1) await login(WORKER_PHONE, '9999');
     expect((await login(WORKER_PHONE, WORKER_PIN)).status).toBe(200);
   });
 
@@ -231,26 +231,26 @@ describe('POST /api/v1/auth/change-pin', () => {
     const session = await workerSession();
     const otherPhone = refreshCookieFrom(await login(WORKER_PHONE, WORKER_PIN));
 
-    const res = await changePin(session, { currentPin: WORKER_PIN, newPin: '731508' });
+    const res = await changePin(session, { currentPin: WORKER_PIN, newPin: '7315' });
     expect(res.status).toBe(200);
 
     const user = await prisma.user.findFirstOrThrow({ where: { role: 'WORKER' } });
     expect(user.mustChangePin).toBe(false);
-    expect((await login(WORKER_PHONE, '731508')).status).toBe(200);
+    expect((await login(WORKER_PHONE, '7315')).status).toBe(200);
     expect((await refreshWith(session.cookie)).status).toBe(200);
     expect((await refreshWith(otherPhone)).status).toBe(401);
   });
 
   it('rejects a wrong current PIN', async () => {
     const session = await workerSession();
-    const res = await changePin(session, { currentPin: '000001', newPin: '731508' });
+    const res = await changePin(session, { currentPin: '0000', newPin: '7315' });
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
   it('rejects a weak new PIN', async () => {
     const session = await workerSession();
-    const res = await changePin(session, { currentPin: WORKER_PIN, newPin: '123456' });
+    const res = await changePin(session, { currentPin: WORKER_PIN, newPin: '1234' });
     expect(res.status).toBe(400);
   });
 

@@ -9,8 +9,9 @@ import { VitePWA } from 'vite-plugin-pwa';
  * - `/api` is forwarded to the backend in development, so the app and the API share
  *   one address and the refresh-token cookie works on iPhone (API design 2.2).
  *   In production the frontend host forwards `/api` the same way.
- * - The PWA plugin creates the service worker that stores the app on the phone so it
- *   opens with no internet, and the manifest that makes it installable.
+ * - The PWA plugin builds our service worker (src/sw.ts), which stores the app on
+ *   the phone so it opens with no internet and sends waiting entries through
+ *   Background Sync, and the manifest that makes it installable.
  */
 export default defineConfig({
   plugins: [
@@ -19,6 +20,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
+      // Our own service worker (src/sw.ts) so it can also run Background Sync.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Egg Farm Manager',
@@ -34,16 +39,18 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: 'icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
-        navigateFallback: '/index.html',
-        // API calls always go to the network; the app keeps its own data in IndexedDB.
-        navigateFallbackDenylist: [/^\/api\//],
-        cleanupOutdatedCaches: true,
       },
+      devOptions: { enabled: false },
     }),
   ],
   server: {
@@ -55,7 +62,8 @@ export default defineConfig({
   preview: {
     port: 4173,
     proxy: {
-      '/api': { target: 'http://localhost:4000', changeOrigin: false },
+      // API_TARGET lets the built app be tried against another server (e.g. one using the test database).
+      '/api': { target: process.env.API_TARGET ?? 'http://localhost:4000', changeOrigin: false },
     },
   },
 });

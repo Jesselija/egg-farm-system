@@ -28,6 +28,7 @@ import {
   getActiveFlock,
   getLiveCount,
   lockFlock,
+  touchFlock,
 } from '../flocks/flocks.service.js';
 import type { CreateMortalityBody, UpdateMortalityBody } from './mortality.schemas.js';
 
@@ -83,7 +84,7 @@ export async function createMortalityLog(
       await lockFlock(tx, flock.id);
       const live = await getLiveCount(tx, flock);
       if (input.count > live) throw tooMany(live);
-      return tx.mortalityLog.create({
+      const created = await tx.mortalityLog.create({
         data: {
           id: input.id,
           farmId: actor.farmId,
@@ -97,6 +98,8 @@ export async function createMortalityLog(
           deviceId: actor.deviceId,
         },
       });
+      await touchFlock(tx, flock.id);
+      return created;
     });
     return { record, created: true };
   } catch (error) {
@@ -165,6 +168,7 @@ export async function updateMortalityLog(
       where: { id: before.id },
       data: { ...data, deviceId: actor.deviceId },
     });
+    await touchFlock(tx, flock.id);
     await recordCorrection(tx, {
       farmId: actor.farmId,
       entity: 'mortality_logs',
@@ -197,6 +201,7 @@ export async function deleteMortalityLog(
       data: { deletedAt: new Date(), deviceId: actor.deviceId },
     });
     if (result.count === 0) throw new AppError('NOT_FOUND', 'Mortality record not found.');
+    await touchFlock(tx, flock.id);
     await recordCorrection(tx, {
       farmId: actor.farmId,
       entity: 'mortality_logs',

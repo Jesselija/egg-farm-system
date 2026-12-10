@@ -61,6 +61,16 @@ export function formatShortDate(date: string, today: string = todayInFarmTz()): 
   }).format(dateOf(date));
 }
 
+/** "Thu 10 Dec" — always the date, never "Today" (Home date line). */
+export function formatDayMonth(date: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(dateOf(date));
+}
+
 /** "09 Dec 2026" */
 export function formatLongDate(date: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

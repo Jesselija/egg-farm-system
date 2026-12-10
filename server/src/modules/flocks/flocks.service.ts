@@ -296,3 +296,12 @@ export async function changeStage(
 export async function lockFlock(tx: Prisma.TransactionClient, flockId: string): Promise<void> {
   await tx.$queryRaw`SELECT id FROM flocks WHERE id = ${flockId}::uuid FOR UPDATE`;
 }
+
+/**
+ * Marks a flock as changed so sync pull sends it again with its new live count and
+ * withdrawal date. Called in the same transaction as every mortality and health
+ * change: phones keep only recent daily records, so they rely on these numbers.
+ */
+export async function touchFlock(tx: Prisma.TransactionClient, flockId: string): Promise<void> {
+  await tx.flock.update({ where: { id: flockId }, data: { updatedAt: new Date() } });
+}

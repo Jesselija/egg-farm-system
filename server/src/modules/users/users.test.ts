@@ -10,7 +10,7 @@ const newWorker = {
   fullName: 'New Worker',
   phone: '0703333333',
   role: 'WORKER',
-  temporaryPin: '662017',
+  temporaryPin: '6620',
 };
 
 describe('GET /api/v1/users', () => {
@@ -54,7 +54,7 @@ describe('POST /api/v1/users', () => {
     });
     expect(res.body.data.temporaryPin).toBeUndefined();
 
-    const loginRes = await login('0703333333', '662017');
+    const loginRes = await login('0703333333', '6620');
     expect(loginRes.status).toBe(200);
     expect(loginRes.body.data.user.mustChangePin).toBe(true);
 
@@ -102,7 +102,7 @@ describe('POST /api/v1/users', () => {
     const team = await farmWithTeam();
     const res = await as(team.owner.token)
       .post('/api/v1/users')
-      .send({ ...newWorker, temporaryPin: '000000' });
+      .send({ ...newWorker, temporaryPin: '0000' });
     expect(res.status).toBe(400);
   });
 
@@ -126,7 +126,7 @@ describe('PATCH /api/v1/users/:id', () => {
       where: { userId: team.worker.id, revokedAt: null },
     });
     expect(activeTokens).toBe(0);
-    expect((await login('0702222222', '105938')).status).toBe(403);
+    expect((await login('0702222222', '1059')).status).toBe(403);
   });
 
   it('lets the owner promote a worker to manager', async () => {
@@ -188,11 +188,11 @@ describe('POST /api/v1/users/:id/reset-pin', () => {
     const team = await farmWithTeam();
     const res = await as(team.manager.token)
       .post(`/api/v1/users/${team.worker.id}/reset-pin`)
-      .send({ temporaryPin: '539102' });
+      .send({ temporaryPin: '5391' });
     expect(res.status).toBe(200);
 
-    expect((await login('0702222222', '105938')).status).toBe(401);
-    const loginRes = await login('0702222222', '539102');
+    expect((await login('0702222222', '1059')).status).toBe(401);
+    const loginRes = await login('0702222222', '5391');
     expect(loginRes.status).toBe(200);
     expect(loginRes.body.data.user.mustChangePin).toBe(true);
   });
@@ -203,14 +203,14 @@ describe('POST /api/v1/users/:id/reset-pin', () => {
       (
         await as(team.worker.token)
           .post(`/api/v1/users/${team.manager.id}/reset-pin`)
-          .send({ temporaryPin: '539102' })
+          .send({ temporaryPin: '5391' })
       ).status,
     ).toBe(403);
     expect(
       (
         await as(team.manager.token)
           .post(`/api/v1/users/${team.owner.id}/reset-pin`)
-          .send({ temporaryPin: '539102' })
+          .send({ temporaryPin: '5391' })
       ).status,
     ).toBe(403);
   });

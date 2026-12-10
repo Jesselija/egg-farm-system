@@ -11,7 +11,7 @@ import { toCorrectionDto, withAuthor } from '../corrections/corrections.service.
 import { toEggCollectionDto } from '../eggs/eggs.dto.js';
 import { toFarmDto } from '../farm/farm.dto.js';
 import { toFeedLogDto, toFeedTypeDto } from '../feed/feed.dto.js';
-import { toFlockBaseDto } from '../flocks/flocks.dto.js';
+import { withStats } from '../flocks/flocks.service.js';
 import { toHealthLogDto } from '../health/health.dto.js';
 import { toHouseDto } from '../houses/houses.dto.js';
 import { toMortalityLogDto } from '../mortality/mortality.dto.js';
@@ -311,7 +311,9 @@ export async function pull(
     deletedAt: u.deletedAt ? u.deletedAt.toISOString() : null,
   }));
   changes.houses = pick<(typeof houses)[number]>('houses').map(toHouseDto);
-  changes.flocks = pick<(typeof flocks)[number]>('flocks').map(toFlockBaseDto);
+  // Flocks carry their live count, age and withdrawal date: phones keep only recent
+  // daily records, so they cannot work these out themselves.
+  changes.flocks = await withStats(prisma, pick<(typeof flocks)[number]>('flocks'));
   changes.feedTypes = pick<(typeof feedTypes)[number]>('feedTypes').map((t) => ({
     ...toFeedTypeDto(t),
     deletedAt: t.deletedAt ? t.deletedAt.toISOString() : null,

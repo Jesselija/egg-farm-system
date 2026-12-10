@@ -23,7 +23,7 @@ import { AppError } from '../../core/errors.js';
 import type { Page } from '../../core/pagination.js';
 import { isUniqueViolation } from '../../core/prisma-errors.js';
 import { assertEntryDate } from '../../core/record-dates.js';
-import { assertNotClosed, getActiveFlock } from '../flocks/flocks.service.js';
+import { assertNotClosed, getActiveFlock, touchFlock } from '../flocks/flocks.service.js';
 import type { CreateHealthBody, UpdateHealthBody } from './health.schemas.js';
 
 const RECORD_FIELDS = [
@@ -143,21 +143,25 @@ export async function createHealthLog(
   });
 
   try {
-    const record = await prisma.healthLog.create({
-      data: {
-        id: input.id,
-        farmId: actor.farmId,
-        flockId: flock.id,
-        logDate: toDbDate(content.logDate),
-        type: content.type,
-        product: content.product,
-        dose: content.dose,
-        method: content.method,
-        withdrawalUntil: content.withdrawalUntil ? toDbDate(content.withdrawalUntil) : null,
-        notes: content.notes,
-        createdById: actor.userId,
-        deviceId: actor.deviceId,
-      },
+    const record = await prisma.$transaction(async (tx) => {
+      const created = await tx.healthLog.create({
+        data: {
+          id: input.id,
+          farmId: actor.farmId,
+          flockId: flock.id,
+          logDate: toDbDate(content.logDate),
+          type: content.type,
+          product: content.product,
+          dose: content.dose,
+          method: content.method,
+          withdrawalUntil: content.withdrawalUntil ? toDbDate(content.withdrawalUntil) : null,
+          notes: content.notes,
+          createdById: actor.userId,
+          deviceId: actor.deviceId,
+        },
+      });
+      await touchFlock(tx, flock.id);
+      return created;
     });
     return { record, created: true };
   } catch (error) {
@@ -237,6 +241,7 @@ export async function updateHealthLog(
       where: { id: before.id },
       data: { ...data, deviceId: actor.deviceId },
     });
+    await touchFlock(tx, flock.id);
     await recordCorrection(tx, {
       farmId: actor.farmId,
       entity: 'health_logs',
@@ -269,6 +274,7 @@ export async function deleteHealthLog(
       data: { deletedAt: new Date(), deviceId: actor.deviceId },
     });
     if (result.count === 0) throw new AppError('NOT_FOUND', 'Health record not found.');
+    await touchFlock(tx, flock.id);
     await recordCorrection(tx, {
       farmId: actor.farmId,
       entity: 'health_logs',

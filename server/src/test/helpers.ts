@@ -36,7 +36,7 @@ export async function resetDb(): Promise<void> {
 }
 
 export const OWNER_PHONE = '0772123456';
-export const OWNER_PIN = '482913';
+export const OWNER_PIN = '4829';
 
 /** Runs first-time setup and returns the owner's session. */
 export async function setupFarm(deviceId: string = randomUUID()) {
@@ -94,7 +94,7 @@ export async function farmWithTeam() {
     farmId: owner.farmId,
     role: 'MANAGER',
     phone: '+256701111111',
-    pin: '248135',
+    pin: '2481',
     createdById: owner.userId,
     fullName: 'Manager Person',
   });
@@ -102,12 +102,12 @@ export async function farmWithTeam() {
     farmId: owner.farmId,
     role: 'WORKER',
     phone: '+256702222222',
-    pin: '105938',
+    pin: '1059',
     createdById: owner.userId,
     fullName: 'Worker Person',
   });
-  const managerLogin = await login('0701111111', '248135');
-  const workerLogin = await login('0702222222', '105938');
+  const managerLogin = await login('0701111111', '2481');
+  const workerLogin = await login('0702222222', '1059');
   return {
     farmId: owner.farmId,
     owner: { id: owner.userId, token: owner.accessToken },

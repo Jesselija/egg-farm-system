@@ -60,6 +60,24 @@ export function listFeedTypes(farmId: string): Promise<FeedType[]> {
   });
 }
 
+/**
+ * Refuses a name already used on this farm, ignoring capital letters, so "Layers
+ * mash" cannot sit next to "Layers Mash". (The database index only catches exact
+ * repeats.)
+ */
+async function assertNameFree(farmId: string, name: string, exceptId?: string): Promise<void> {
+  const clash = await prisma.feedType.findFirst({
+    where: {
+      farmId,
+      deletedAt: null,
+      name: { equals: name, mode: 'insensitive' },
+      ...(exceptId ? { id: { not: exceptId } } : {}),
+    },
+    select: { id: true },
+  });
+  if (clash) throw duplicateFeedName();
+}
+
 async function getFeedType(farmId: string, id: string): Promise<FeedType> {
   const feedType = await prisma.feedType.findFirst({ where: { id, farmId, deletedAt: null } });
   if (!feedType) throw new AppError('NOT_FOUND', 'Feed type not found.');
@@ -75,6 +93,7 @@ export async function createFeedType(
     if (sameId && sameId.farmId === actor.farmId) return sameId;
     if (sameId) throw new AppError('ALREADY_EXISTS', 'This ID is already in use.');
   }
+  await assertNameFree(actor.farmId, input.name);
   try {
     return await prisma.feedType.create({
       data: {
@@ -98,6 +117,7 @@ export async function updateFeedType(
   input: UpdateFeedTypeBody,
 ): Promise<FeedType> {
   await getFeedType(actor.farmId, id);
+  if (input.name !== undefined) await assertNameFree(actor.farmId, input.name, id);
   try {
     return await prisma.feedType.update({
       where: { id },

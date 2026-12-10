@@ -26,6 +26,16 @@ npm run dev:client     # app on http://localhost:5173
 
 Each folder has its own `.env.example`. Copy it to `.env` and fill in the values before running.
 
+## Testing
+
+```bash
+npm test                          # server and app tests
+npm run test:coverage -w server   # with coverage
+npm run test:coverage -w client
+```
+
+Server tests need a separate PostgreSQL test database: copy `server/.env.test.example` to `server/.env.test` and fill it in, then run `npm run db:test:deploy -w server` once to create its tables. The tests empty it before every test and never touch development data. Results and the requirement-by-requirement check are in `docs/phase-1/f-testing.md`.
+
 ## Documentation
 
 | Document | Path |
@@ -34,4 +44,5 @@ Each folder has its own `.env.example`. Copy it to `.env` and fill in the values
 | Phase 1 database design | `docs/phase-1/b-database-design.md` |
 | Phase 1 API design | `docs/phase-1/c-api-design.md` |
 | Phase 1 UI/UX design | `docs/phase-1/d-ui-ux-design.md` |
+| Phase 1 testing | `docs/phase-1/f-testing.md` |
 | Parking Lot | `docs/PARKING-LOT.md` |

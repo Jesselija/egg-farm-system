@@ -42,7 +42,11 @@ export function daysBetween(a: string, b: string): number {
 }
 
 /** Current age in whole weeks (FR-3.4), the same calculation as the server. */
-export function ageInWeeks(placementDate: string, ageAtPlacementWeeks: number, today: string): number {
+export function ageInWeeks(
+  placementDate: string,
+  ageAtPlacementWeeks: number,
+  today: string,
+): number {
   return ageAtPlacementWeeks + Math.floor(Math.max(0, daysBetween(today, placementDate)) / 7);
 }
 

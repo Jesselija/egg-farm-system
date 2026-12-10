@@ -1,0 +1,41 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:server"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "app",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:client"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "api-testdb",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd server && PORT=4001 NODE_ENV=development LOG_LEVEL=warn SYNC_SETTLE_SECONDS=10 BCRYPT_COST=10 CORS_ORIGIN=http://localhost:4173 npx tsx --env-file=.env.test src/index.ts"
+      ],
+      "port": 4001
+    },
+    {
+      "name": "app-build",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "API_TARGET=http://localhost:4001 npm run preview -w client"
+      ],
+      "port": 4173
+    }
+  ]
+}

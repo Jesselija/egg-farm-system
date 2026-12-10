@@ -44,6 +44,18 @@ describe('feed types', () => {
 
     const dup = await manager.post('/api/v1/feed-types').send({ name: 'Layers Mash' });
     expect(dup.status).toBe(409);
+    // Capital letters do not make a different feed.
+    const sameButCase = await manager.post('/api/v1/feed-types').send({ name: 'layers MASH' });
+    expect(sameButCase.status).toBe(409);
+    const renameClash = await manager
+      .patch(`/api/v1/feed-types/${created.body.data.id}`)
+      .send({ name: 'chick mash' });
+    expect(renameClash.status).toBe(409);
+    // Changing only the capitals of its own name is fine.
+    const ownName = await manager
+      .patch(`/api/v1/feed-types/${created.body.data.id}`)
+      .send({ name: 'Broiler starter' });
+    expect(ownName.status).toBe(200);
 
     const retired = await manager
       .patch(`/api/v1/feed-types/${created.body.data.id}`)
@@ -51,7 +63,7 @@ describe('feed types', () => {
     expect(retired.body.data.isActive).toBe(false);
 
     const list = await manager.get('/api/v1/feed-types');
-    expect(list.body.data.at(-1)).toMatchObject({ name: 'Broiler Starter', isActive: false });
+    expect(list.body.data.at(-1)).toMatchObject({ name: 'Broiler starter', isActive: false });
 
     expect(
       (await as(team.worker.token).post('/api/v1/feed-types').send({ name: 'Worker Feed' })).status,

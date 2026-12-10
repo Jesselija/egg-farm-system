@@ -76,7 +76,7 @@
 
 ### FR-1 Authentication and users
 - **FR-1.1** First launch on a new server runs a one-time **setup** that creates the farm and the owner account. Setup is locked once an owner exists.
-- **FR-1.2** Users log in with **phone number + PIN** (6 digits minimum). The phone number format is Ugandan (`07XX XXX XXX` or `+256 7XX XXX XXX`) and is stored in `+2567XXXXXXXX` form.
+- **FR-1.2** Users log in with **phone number + a 4-digit PIN**, typed on large on-screen number buttons (changed from "6 digits minimum" on 10 Dec 2026 so local farm staff find it as easy as an ATM or mobile money PIN; the lockout in FR-1.7 keeps a 4-digit PIN safe). PINs that are one digit repeated (1111) or a simple run (1234, 9876) are refused. The phone number format is Ugandan (`07XX XXX XXX` or `+256 7XX XXX XXX`) and is stored in `+2567XXXXXXXX` form.
 - **FR-1.3** After login the user stays logged in for 30 days on that phone, including while offline. The app opens straight to the home screen.
 - **FR-1.4** The owner can create manager and worker accounts; a manager can create worker accounts. Each account has a full name, phone number, role and a temporary PIN.
 - **FR-1.5** A user must change a temporary PIN on first login.
@@ -167,7 +167,7 @@ Priority uses MoSCoW: **M** = Must have, **S** = Should have, **C** = Could have
 ### Epic E1 — Accounts and access
 
 **US-01 (M)** As the **owner**, I want to set up the farm and my account the first time the system runs, so that I control who uses it.
-- Given no owner exists, when I open the app, then I see a setup screen asking for farm name, my name, phone and PIN.
+- Given no owner exists, when I open the app, then I see a setup screen asking for farm name, my name, phone and a 4-digit PIN.
 - Given an owner already exists, the setup screen is never shown again.
 
 **US-02 (M)** As **any user**, I want to log in with my phone number and PIN and stay logged in, so that I do not type a password every day.

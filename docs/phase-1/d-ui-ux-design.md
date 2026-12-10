@@ -3,7 +3,9 @@
 **Project:** Egg Farm Management System (PWA)
 **Phase:** 1 — MVP
 **Status:** Awaiting approval
-**Date:** 9 December 2026
+**Date:** 9 December 2026 · **Visual update:** 10 December 2026
+
+> **Visual update (10 Dec 2026).** The owner chose a new look from a Figma Make prototype ("Egg Management App"). Sections 2.1, 2.2, 3.1, 3.2, S-05 to S-08, S-13 and S-22 below now describe that look, and the app was rebuilt to match it. Layouts, rules and flows did not change, with three decisions listed in section 10.
 
 ---
 
@@ -26,25 +28,34 @@
 
 ## 2. Visual Style
 
-### 2.1 Colours (Tailwind palette)
-| Role | Colour | Tailwind | Use |
+### 2.1 Colours (farm palette from the Figma design)
+The Tailwind colour names are kept in the code, but their values are replaced with the design's farm colours in `client/src/index.css`, so every screen changed together.
+
+| Role | Colour | Token | Use |
 |---|---|---|---|
-| Primary | Deep green | `green-700` `#15803d` | Main buttons, active tab, header |
-| Primary dark | | `green-800` `#166534` | Pressed state |
-| Accent | Egg yolk amber | `amber-500` `#f59e0b` | Highlights, the central "Record" tab button |
-| Healthy | Green | `green-600` + ✔ icon | Healthy eggs |
-| Damaged | Red | `red-600` + ✖ icon | Damaged eggs, deaths |
-| Warning | Amber | `amber-600` + ⚠ icon | Pending sync, withdrawal, alerts |
-| Info | Blue | `sky-600` + ⓘ icon | Neutral notices |
-| Text | | `slate-900` / `slate-600` | Main / secondary text |
-| Background | | `slate-50` page, `white` cards | |
+| Primary | Farm green `#166534` | `green-700` | Main buttons, active tab, logo tile, selected chips (outline) |
+| Primary pressed | `#11532b` | `green-800` | Pressed state, healthy counts |
+| Hero | Deep green `#15492f` | `green-900` | "Egg production" card, toasts |
+| Selected / soft | `#e8f3e9` | `green-100` | Selected chip and active field fill, active tab pill, More icons |
+| Accent | Egg yolk `#f5bb54` on `#352300` | `amber-500` / `amber-950` | The "Record" tab button |
+| Healthy | `#205b39` + ✔ icon | `green-800` | Healthy eggs |
+| Damaged | `#9a3430` + ✖ icon | `red-700` | Damaged eggs, deaths |
+| Warning | `#674509` on `#fff0cc` | `amber-900` / `amber-100` | Pending sync, withdrawal, notices |
+| Info | `#3d527d` on `#eaf0fa` | `sky-800` / `sky-100` | Evening tile, neutral notices |
+| Text | `#172a20` / `#4f6856` | `slate-900` / `slate-600` | Main / secondary text |
+| Page | `#f6f8f3` app column, `#e9efe6` around it | `slate-50` / `backdrop` | |
+| Cards | White, 1 px border `#e1e8df`, 20 px corners, no shadow | `slate-200` | |
+| Inputs, secondary buttons | White, 1 px border `#cbd8cc`, 12 px corners | `slate-300` | |
+
+Every text colour pair was checked: all are at least 4.65 : 1. The lightest grey (`slate-400`, 2.5 : 1) is used only for disabled controls.
 
 ### 2.2 Typography
 | Style | Size / weight | Use |
 |---|---|---|
-| Count XL | 40 px bold, tabular numbers | Number being typed on the pad |
-| Count L | 28 px bold | Today's totals |
-| Title | 20 px semibold | Screen titles |
+| Count XL | 30 px bold, tabular numbers | Number being typed in a count box |
+| Count L | 24–38 px bold, tight letter spacing (grows with the screen) | "Healthy eggs today" trays |
+| Page heading | 30 px bold, tight letter spacing | "Today's overview", "Your flocks" |
+| Title | 20 px bold | Screen titles in the top bar |
 | Body | 16 px | Everything else (never below 16 px for inputs, which also stops iPhone zooming in) |
 | Small | 14 px | Secondary labels, timestamps |
 
@@ -63,16 +74,18 @@ Font: system stack (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`).
 ### 3.1 App shell
 ```
 ┌──────────────────────────────────┐
-│ ▣ Egg Farm         ⏳ 2 waiting  │ ← Top bar: screen title + sync pill
+│ [🥚] Sunrise Layers  ⏳ 2 waiting │ ← Top bar (72 px, white): green logo
+│      Good morning, Sarah          │   tile, title, small line, sync pill
 ├──────────────────────────────────┤
 │                                  │
 │          (screen content)        │
 │                                  │
 ├──────────────────────────────────┤
-│  ⌂       ▤      (＋)     ☰      │ ← Bottom tab bar (64 px)
-│ Home   Flocks  Record   More     │
-└──────────────────────────────────┘
+│ (⌂)      👥     [＋]      ☰      │ ← Bottom tab bar (68 px). Active tab:
+│ Home   Flocks  Record   More     │   green with a light-green icon pill.
+└──────────────────────────────────┘   Record: a yolk-yellow rounded button.
 ```
+Main tabs show the green logo tile with the tab's icon. Inner screens show a square bordered **back** button (48 px) instead. On a laptop the 480 px app column sits centred on a pale green background with a soft shadow.
 
 | Tab | Owner / Manager | Worker |
 |---|---|---|
@@ -84,11 +97,13 @@ Font: system stack (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`).
 ### 3.2 Sync pill (top right, every screen)
 | State | Pill | Tap opens |
 |---|---|---|
-| All sent | `✔ Synced` (green) | Sync screen |
-| Entries waiting | `⏳ 2 waiting` (amber) | Sync screen |
-| Syncing now | `↻ Syncing…` (blue, spinning) | Sync screen |
+| All sent | `✔ Synced` (pale green, green border) | Sync screen |
+| Entries waiting | `⏳ 2 waiting` (pale amber) | Sync screen |
+| Syncing now | `↻ Syncing…` (pale blue, spinning) | Sync screen |
 | No internet | `⚡ Offline` (grey) | Sync screen |
-| A rejected entry | `⚠ Check 1` (red) | Sync screen, problem shown first |
+| A rejected entry | `⚠ Check 1` (pale red) | Sync screen, problem shown first |
+
+The pill is a 48 px tall rounded button with a thin border, as in the design.
 
 ### 3.3 Offline banner
 When offline, a thin grey strip under the top bar says: **"You're offline — entries are saved on this phone and will sync later."** It can be closed and returns at the next app open.
@@ -119,7 +134,7 @@ When offline, a thin grey strip under the top bar says: **"You're offline — en
 | S-18 | Correct / delete record (reason required) | owner, manager | ✔ |
 | S-19 | History (daily list per flock) | all (worker: 7 days) | ✔ |
 | S-20 | Sync status | all | ✔ |
-| S-21 | Conflicts review | owner, manager | ✔ (view) / ✔ (resolve is queued) |
+| S-21 | Conflicts review | owner, manager | ✔ (view) / ✖ (resolve needs internet) |
 | S-22 | More menu | all | ✔ |
 | S-23 | Users list | owner, manager | ✖ |
 | S-24 | Add / edit user, reset PIN | owner, manager | ✖ |
@@ -146,112 +161,121 @@ Screens marked ✖ show their button disabled with the label **"Needs internet"*
 │  ┌────────────────────────────┐  │
 │  │ 07__ ___ ___               │  │ ← numeric keyboard
 │  └────────────────────────────┘  │
-│  PIN                             │
-│  ┌────────────────────────────┐  │
-│  │ ● ● ● ● ● ●            👁  │  │ ← numeric keyboard
-│  └────────────────────────────┘  │
-│                                  │
-│  ┌────────────────────────────┐  │
-│  │          Log in            │  │ ← 56 px, green
-│  └────────────────────────────┘  │
+│              PIN                 │
+│           ●  ●  ○  ○             │ ← fills as numbers are pressed
+│   ┌──────┐ ┌──────┐ ┌──────┐     │
+│   │  1   │ │  2   │ │  3   │     │ ← 64 px keys
+│   └──────┘ └──────┘ └──────┘     │
+│      4        5        6         │
+│      7        8        9         │
+│               0        ⌫         │
 │                                  │
 │  Forgot PIN? Ask the farm        │
 │  manager to reset it.            │
 └──────────────────────────────────┘
 ```
 - Phone field formats as you type (`0772 123 456`) and accepts `+256`.
-- Errors appear under the button in red with ⚠: "Phone number or PIN is wrong." / "Too many tries. Try again in 14 minutes."
+- PINs are **4 digits** on a big on-screen number pad (like a mobile money screen) — no small keyboard, no Log in button: logging in starts when the 4th number is pressed. A laptop keyboard's number keys also work.
+- On a wrong PIN the dots shake, the PIN clears and errors appear under the dots in red with ⚠: "Phone number or PIN is wrong." / "Too many tries. Try again in 14 minutes."
 
 ### S-04 Change PIN
-Three PIN fields (current, new, repeat new) with the rule shown: "6–8 digits. Not 123456 or the same digit repeated." Button: **Save new PIN**. Shown automatically after the first login with a temporary PIN; the user cannot go anywhere else until it is done.
+One PIN at a time on the number pad: "Enter your current PIN" → "Choose a new 4-number PIN" (rule shown: "4 numbers. Not 1234, 1111 or another easy PIN.") → "Enter the new PIN again". It saves by itself when the second new PIN matches; if they differ the user chooses again. Shown automatically after the first login with a temporary PIN; the user cannot go anywhere else until it is done.
 
 ### S-05 Home — worker
 ```
 ┌──────────────────────────────────┐
-│ Good morning, Sarah   ✔ Synced   │
+│ [🥚] Sunrise Layers   ✔ Synced    │
+│      Good morning, Sarah          │
 ├──────────────────────────────────┤
-│ Tue 09 Dec · Layers 2026-A       │
-│ 1,700 birds                      │
-│                                  │
-│  ┌────────────────────────────┐  │
-│  │                            │  │
-│  │    🥚  Record MORNING      │  │ ← 96 px tall, amber
-│  │         eggs               │  │    session chosen by time
-│  │                            │  │
-│  └────────────────────────────┘  │
-│                                  │
-│  Today                           │
-│  ┌────────────────────────────┐  │
-│  │ Morning   ○ not yet        │  │
-│  │ Evening   ○ not yet        │  │
-│  └────────────────────────────┘  │
-│                                  │
-│  ┌────────────┐ ┌────────────┐   │
-│  │ ✖ Record   │ │ ⓘ Report a │   │ ← 56 px secondary
-│  │   deaths   │ │   problem  │   │    ("problem" = observation)
-│  └────────────┘ └────────────┘   │
+│ 📅 Thu 10 Dec · Worker view       │
+│ Today's overview                  │ ← 30 px heading
+│ ┌──────────────────────────────┐ │
+│ │   🥚  Record MORNING eggs     │ │ ← 96 px, green; session by time
+│ └──────────────────────────────┘ │
+│ ┌──────────────────────────────┐ │
+│ │ 🥚 EGG PRODUCTION       (egg │ │ ← dark green card
+│ │ Healthy eggs today      art) │ │
+│ │ 52 trays + 14                │ │
+│ │ 1,574 eggs total             │ │
+│ │ [✖ 9 eggs damaged]           │ │
+│ └──────────────────────────────┘ │
+│ ┌──────────────────────────────┐ │
+│ │ Collections     1 of 2 recorded│ │
+│ │ ☀ Morning      ✔ 52 trays + 14│ │
+│ │   Recorded · 07:42  ✖ 9 damaged│ │
+│ │ ☾ Evening                    › │ │
+│ │   Not recorded yet             │ │
+│ └──────────────────────────────┘ │
+│ ┌────────────┐ ┌────────────┐    │
+│ │ ✖ Record   │ │ ♡ Report a │    │ ← kept (not in the Figma design)
+│ │   deaths   │ │   problem  │    │
+│ └────────────┘ └────────────┘    │
 ├──────────────────────────────────┤
-│  ⌂       ▤      (＋)     ☰      │
+│ (⌂)      👥     [＋]      ☰      │
 └──────────────────────────────────┘
 ```
-After the morning entry, the big button changes to **"Record EVENING eggs"** and the Today card shows:
-```
-│ Morning  ✔ 52 trays + 14  ✖ 9    │
-│ Evening  ○ not yet               │
-```
-When both are done: big button becomes a green card **"✔ Both collections recorded today"**.
+After the morning entry the big button changes to **"Record EVENING eggs"**. When both are done it becomes a green card **"✔ Both collections recorded today"**. Tapping a collection row opens egg entry for that session.
 
 ### S-06 Home — owner / manager
 ```
 ┌──────────────────────────────────┐
-│ Today · Tue 09 Dec   ⏳ 1 waiting │
+│ [🥚] Sunrise Layers  ⏳ 1 waiting │
+│      Good afternoon, Grace        │
 ├──────────────────────────────────┤
-│ ⚠ 1 conflict needs review     ›  │ ← alert list (only if any)
-│ ⓘ Chicks 2026-12 is 18 weeks  ›  │
-│   — move to Laying?              │
-├──────────────────────────────────┤
-│ Layers 2026-A · House 1          │
-│ 1,700 birds · 56 wks             │
+│ 📅 Thu 10 Dec · Owner view        │
+│ Today's overview                  │
+│ ⚠ 1 conflict needs review     ›  │ ← alert list (only if any; kept
+│ ⓘ Chicks 2026-12 is 18 weeks  ›  │   from the earlier design)
 │ ┌──────────────────────────────┐ │
-│ │ Healthy today   ✔            │ │
-│ │ 98 trays + 2                 │ │ ← Count L
-│ │ 2,942 eggs                   │ │
-│ │ Damaged ✖ 17 eggs            │ │
-│ ├──────────────────────────────┤ │
-│ │ Morning ✔ 52 trays + 14 ✖ 9  │ │
-│ │ Evening ✔ 46 trays + 18 ✖ 8  │ │
+│ │ 🥚 EGG PRODUCTION       (egg │ │
+│ │ Healthy eggs today      art) │ │
+│ │ 98 trays + 2                 │ │
+│ │ 2,942 eggs total             │ │
+│ │ [✖ 17 eggs damaged] [2 birds died] │
 │ └──────────────────────────────┘ │
-│                                  │
-│ Chicks 2026-12 · House 2         │
-│ 1,994 birds · 0 wks · Rearing    │
-│ Deaths today: 2                  │
-│                                  │
+│ ┌──────────────────────────────┐ │
+│ │ Collections     2 of 2 recorded│ │
+│ │ ☀ Morning      ✔ 52 trays + 14│ │
+│ │   Recorded · 07:42  ✖ 9 damaged│ │
+│ │ ☾ Evening      ✔ 46 trays + 18│ │
+│ │   Recorded · 18:05  ✖ 8 damaged│ │
+│ └──────────────────────────────┘ │
+│ Active flocks            View all › │
+│ ┌──────────────┐┌──────────────┐ │
+│ │Layers 2026-A ││Chicks 2026-12│ │ ← two cards per row
+│ │[Laying]      ││[Rearing]     │ │
+│ │House 1·56 wks││House 2·2 wks │ │
+│ │👥 1,700 birds ││👥 1,994 birds │ │
+│ └──────────────┘└──────────────┘ │
 │ ┌──────────────────────────────┐ │
 │ │      🥚 Record eggs           │ │
 │ └──────────────────────────────┘ │
 ├──────────────────────────────────┤
-│  ⌂       ▤      (＋)     ☰      │
+│ (⌂)      👥     [＋]      ☰      │
 └──────────────────────────────────┘
 ```
 Alerts shown (only when they apply): pending conflicts · rejected sync entries · flock reached 18 weeks · egg withdrawal in force · "Morning eggs not recorded yet" after 11:00 · "Evening eggs not recorded yet" after 19:00.
 
 ### S-07 Record sheet
-A bottom sheet that slides up from the (＋) tab:
+A bottom sheet (28 px top corners) that slides up from the Record tab:
 ```
 ├──────────────────────────────────┤
-│  What do you want to record?     │
+│  What do you want to record?  [✕]│
 │ ┌──────────────┐┌──────────────┐ │
-│ │     🥚       ││      ✖       │ │
-│ │    Eggs      ││   Deaths     │ │ ← 2 × 2 grid
-│ └──────────────┘└──────────────┘ │    of 96 px tiles
+│ │ 🥚           ││ ✖            │ │
+│ │ Eggs         ││ Deaths       │ │ ← coloured tiles with a short
+│ │ Daily        ││ Deaths and   │ │   description: eggs yolk-yellow,
+│ │ collection   ││ culls        │ │   deaths pale red, health pale
+│ └──────────────┘└──────────────┘ │   green, feed pale blue
 │ ┌──────────────┐┌──────────────┐ │
-│ │     ✚        ││     🌾       │ │
-│ │   Health     ││    Feed      │ │ ← Feed tile only when
-│ └──────────────┘└──────────────┘ │    feed tracking is on
-│            Cancel                │
+│ │ ♡＋          ││ 🍃           │ │
+│ │ Health       ││ Feed         │ │ ← Feed tile only when
+│ │ Care and     ││ Feed given   │ │   feed tracking is on
+│ │ observations ││              │ │
+│ └──────────────┘└──────────────┘ │
 └──────────────────────────────────┘
 ```
-Worker sees "Health" labelled **"Report a problem"**.
+Worker sees "Health" labelled **"Report a problem"** ("Sick or weak birds"). The ✕ button (48 px) closes the sheet.
 
 ### S-08 Egg entry ★ (the 10-second screen)
 ```
@@ -259,10 +283,10 @@ Worker sees "Health" labelled **"Report a problem"**.
 │ ←  Record eggs       ✔ Synced    │
 ├──────────────────────────────────┤
 │ [Layers 2026-A ▾]                │ ← flock chip (hidden if only 1)
-│ ┌─────────┬─────────┐ ┌────────┐ │
-│ │ MORNING │ Evening │ │ Today ▾│ │ ← session toggle + date chip
-│ └─────────┴─────────┘ └────────┘ │
-│                                  │
+│ ┌───────┐┌───────┐┌───────────┐ │
+│ │Morning││Evening││ Today    ▾│ │ ← session buttons + date select
+│ └───────┘└───────┘└───────────┘ │   (selected: green outline, pale fill)
+│ ┌──────────────────────────────┐ │ ← both counts sit in one white card
 │ ✔ HEALTHY                        │
 │ ┌──────────────┐ ┌─────────────┐ │
 │ │ 52        ▮  │ │ 14          │ │ ← active field outlined green
@@ -270,9 +294,11 @@ Worker sees "Health" labelled **"Report a problem"**.
 │ └──────────────┘ └─────────────┘ │
 │ = 1,574 eggs                     │
 │                                  │
-│ ✖ DAMAGED                        │
+│ ─────────────────────────────── │
+│ ✖ DAMAGED          Enter as trays │
 │ ┌──────────────────────────────┐ │
 │ │ 9                     eggs   │ │
+│ └──────────────────────────────┘ │
 │ └──────────────────────────────┘ │
 │ ┌──────────┬──────────┬────────┐ │
 │ │    1     │    2     │   3    │ │
@@ -281,7 +307,7 @@ Worker sees "Health" labelled **"Report a problem"**.
 │ ├──────────┼──────────┼────────┤ │
 │ │    7     │    8     │   9    │ │
 │ ├──────────┼──────────┼────────┤ │
-│ │    ⌫     │    0     │ Next → │ │
+│ │    ⌫     │    0     │ Next → │ │ ← Next key pale green
 │ └──────────┴──────────┴────────┘ │
 │ ┌──────────────────────────────┐ │
 │ │            Save              │ │ ← 56 px, green
@@ -369,22 +395,23 @@ Flock chips → feed type chips (Chick Mash · Growers Mash · Layers Mash) → 
 ### S-13 Flocks list
 ```
 ┌──────────────────────────────────┐
-│ Flocks               ✔ Synced    │
+│ [👥] Flocks           ✔ Synced    │
 ├──────────────────────────────────┤
-│ [Active] [Closed]                │
+│ Your flocks                       │ ← 30 px heading
+│ [ Active ] [ Closed ]             │ ← two bordered buttons
 │ ┌──────────────────────────────┐ │
-│ │ Layers 2026-A       LAYING   │ │
-│ │ House 1 · 56 weeks           │ │
-│ │ 1,700 birds                › │ │
+│ │ Layers 2026-A   [Laying]   › │ │ ← Laying badge green,
+│ │ House 1 · 56 wks             │ │   Rearing badge yellow
+│ │ 👥 1,700 birds                │ │
 │ └──────────────────────────────┘ │
 │ ┌──────────────────────────────┐ │
-│ │ Chicks 2026-12     REARING   │ │
-│ │ House 2 · 0 weeks            │ │
-│ │ 1,994 birds                › │ │
+│ │ Chicks 2026-12  [Rearing]  › │ │
+│ │ House 2 · 0 wks              │ │
+│ │ 👥 1,994 birds                │ │
 │ └──────────────────────────────┘ │
 │                                  │
 │ ┌──────────────────────────────┐ │
-│ │        ＋ Add flock          │ │ ← owner/manager only
+│ │        ＋ Add flock          │ │ ← green, owner/manager only
 │ └──────────────────────────────┘ │
 └──────────────────────────────────┘
 ```
@@ -416,7 +443,7 @@ A flock under egg withdrawal shows an amber line: **"⚠ No egg sales until 14 D
 Tapping a day opens its two sessions; tapping a session opens S-17.
 
 ### S-15 Add / edit flock
-Form fields: Name/code · House (chips) · Placement date · Age at placement in weeks (stepper, 0 = day-old) · Number of birds (number pad) · Stage (Rearing / Laying) · Breed (optional) · Source (optional) · Notes (optional). Editing *number of birds* or *placement date* asks for a reason.
+Form fields: Name/code · House (chips) · Placement date · Age at placement in weeks (number box, 0 = day-old) · Number of birds (number pad) · Stage (Rearing / Laying) · Breed (optional) · Source (optional) · Notes (optional). Editing *number of birds* or *placement date* asks for a reason.
 
 ### S-16 Change stage (bottom sheet)
 Shows the allowed next stages only (e.g. Rearing → **Move to Laying** / **Close flock**). Closing asks for a reason ("Sold as spent hens", "Culled — disease", etc.).
@@ -495,7 +522,7 @@ Workers see **[ OK, discard ]** only on their own rejected entries (no Fix, sinc
 │ │ SENT LATER · Manager 07:55   │ │
 │ │ ✔ 53 trays + 0    ✖ 6        │ │
 │ └──────────────────────────────┘ │
-│ Reason (required)                │
+│ Reason (needed for Use later)    │
 │ ┌──────────────────────────────┐ │
 │ │                              │ │
 │ └──────────────────────────────┘ │
@@ -504,12 +531,13 @@ Workers see **[ OK, discard ]** only on their own rejected entries (no Fix, sinc
 │ └──────────────┘└──────────────┘ │
 └──────────────────────────────────┘
 ```
+Keeping the first entry needs no reason; using the later one replaces the saved numbers, so it needs a reason (at least 5 letters) and is kept in the correction history. Resolving needs internet, so both buttons say "Needs internet" when offline.
 
 ### S-22 More menu
-List rows, 56 px each, with icons: **History · Sync · Conflicts (badge) · Users · Houses · Feed types · Farm settings · Profile · Install app**. Rows the user's role cannot use are not shown.
+One white card of rows, 64 px each, each with its icon in a pale green square and a › arrow: **History · Sync · Conflicts (badge) · Users · Houses · Feed types · Farm settings · Profile · Install app**. Rows the user's role cannot use are not shown.
 
 ### S-23 / S-24 Users
-List of users with role badge, "Active / Inactive", and "Last synced 2 h ago". Add-user form: Full name · Phone · Role (chips; manager sees Worker only) · Temporary PIN (with a "Generate" button that fills 6 random digits and shows them large so they can be told to the worker). User detail has **Reset PIN** and **Deactivate**.
+List of users with role badge, "Active / Inactive", and "Last synced 2 h ago". Add-user form: Full name · Phone · Role (chips; manager sees Worker only) · Temporary PIN (with a "Generate" button that fills 4 random digits, never an easy one like 1234, and shows them large so they can be told to the worker). User detail has **Reset PIN** and **Deactivate**.
 
 ### S-27 Farm settings (owner)
 Farm name · Eggs per tray (30) · **Feed tracking** on/off switch with the explanation "Turn on when you are ready to record feed given each day." · Language (English — more languages later, shown disabled).
@@ -553,6 +581,8 @@ Farm name · Eggs per tray (30) · **Feed tracking** on/off switch with the expl
 | `ReasonField` | Corrections, deletes, conflicts |
 | `Toast` | Success messages |
 | `StatTile`, `Card`, `Badge`, `EmptyState`, `Skeleton` | Lists and dashboards |
+| `ProductionCard` (dark green, egg illustration drawn in code) | Home |
+| `CollectionsCard` (morning ☀ / evening ☾ rows) | Home |
 
 ---
 
@@ -571,7 +601,7 @@ Farm name · Eggs per tray (30) · **Feed tracking** on/off switch with the expl
 
 | Flow | Steps |
 |---|---|
-| **First run (owner)** | Open app → Setup step 1 (farm name) → step 2 (your name, phone, PIN) → Home → prompt: "Add your houses and flocks" → Houses → Flocks → Users (add manager and worker) |
+| **First run (owner)** | Open app → Setup step 1 (farm name) → step 2 (your name, phone) → step 3 (choose PIN, enter it again) → Home → prompt: "Add your houses and flocks" → Houses → Flocks → Users (add manager and worker) |
 | **Worker first login** | Login with temporary PIN → Change PIN → Home → Install prompt |
 | **Morning eggs (worker)** | Home → Record MORNING eggs → trays, loose, damaged → Save → Confirm → Home (10 taps) |
 | **Record deaths** | (＋) → Deaths → flock → number → type → cause → Save → Confirm |
@@ -579,3 +609,17 @@ Farm name · Eggs per tray (30) · **Feed tracking** on/off switch with the expl
 | **Resolve conflict** | Home alert → Review conflict → choose + reason |
 | **Move chicks to laying** | Home alert "18 weeks" → Change stage → Move to Laying |
 | **Turn on feed tracking** | More → Farm settings → Feed tracking ON → Feed tile appears in Record sheet |
+
+---
+
+## 10. Visual Update Decisions (10 Dec 2026)
+
+The Figma Make prototype was followed for colours, shapes, the header, the bottom bar, the Record sheet, Home, egg entry, Flocks and More. Three choices were made where following it exactly would have broken an approved rule:
+
+| # | Figma design | What the app does | Why |
+|---|---|---|---|
+| 1 | Some labels are 12 px (date line, "Farm workspace", small counts) | Kept at **14 px minimum** | Section 2.2 and NFR-2: small text never below 14 px, for reading in sunlight. |
+| 2 | Home has no alert list and no worker "Record deaths / Report a problem" buttons | **Kept** both | FR-4.7 alerts (conflicts, withdrawal, 18 weeks, missing collections) and quick access for workers were approved in Step a. |
+| 3 | The prototype uses a fixed sample farm name and date | Uses the **real farm name, date and the user's role** ("Owner view", "Manager view", "Worker view") | The app shows live data. |
+
+All screens were checked again at 360 px after the update: every tap target is at least 48 px, no text is below 14 px, nothing is wider than the screen, and all text colours are at least 4.65 : 1.

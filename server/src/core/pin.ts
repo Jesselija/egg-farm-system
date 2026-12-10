@@ -18,17 +18,28 @@ export function verifyPin(pin: string, hash: string): Promise<boolean> {
  */
 export const DUMMY_PIN_HASH = bcrypt.hashSync(crypto.randomUUID(), env.BCRYPT_COST);
 
-const WEAK_PINS = new Set(['123456', '654321', '1234567', '7654321', '12345678', '87654321']);
+/** PINs are 4 digits, like an ATM card or mobile money PIN (decided 2026-12-10). */
+export const PIN_LENGTH = 4;
+
+/** True for PINs that are too easy to guess: one digit repeated (1111) or a run (1234, 9876). */
+export function isWeakPin(pin: string): boolean {
+  const digits = [...pin].map(Number);
+  const steps = digits.slice(1).map((digit, i) => digit - digits[i]!);
+  return (
+    steps.every((step) => step === 0) ||
+    steps.every((step) => step === 1) ||
+    steps.every((step) => step === -1)
+  );
+}
 
 /**
- * Rules for any new PIN (setup, change PIN, temporary PINs):
- * 6–8 digits, not the same digit repeated, not a simple sequence.
+ * Rules for any new PIN (setup, change PIN, temporary PINs): exactly 4 digits,
+ * not one digit repeated and not a simple run like 1234 or 9876.
  */
 export const newPinSchema = z
   .string()
-  .regex(/^\d{6,8}$/, 'PIN must be 6 to 8 digits')
-  .refine((pin) => !/^(\d)\1+$/.test(pin), 'PIN cannot be the same digit repeated')
-  .refine((pin) => !WEAK_PINS.has(pin), 'PIN is too easy to guess');
+  .regex(/^\d{4}$/, 'PIN must be 4 digits')
+  .refine((pin) => !isWeakPin(pin), 'PIN is too easy to guess');
 
-/** A PIN typed at login (only shape-checked so the rules are not revealed). */
-export const loginPinSchema = z.string().regex(/^\d{1,8}$/, 'PIN must be digits only');
+/** A PIN typed at login (only its shape is checked here). */
+export const loginPinSchema = z.string().regex(/^\d{4}$/, 'PIN must be 4 digits');
