@@ -1,9 +1,14 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { prisma } from './core/db.js';
 import { env } from './core/env.js';
 import { logger } from './core/logger.js';
 
-const app = createApp();
+// In production the server also serves the built phone app (step g: one free web
+// service for both). server/dist/index.js → ../../client/dist
+const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+const app = createApp(env.NODE_ENV === 'production' ? { clientDir } : {});
 
 const server = app.listen(env.PORT, () => {
   logger.info(`Egg Farm API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);

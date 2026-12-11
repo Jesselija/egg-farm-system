@@ -1,3 +1,4 @@
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { Router } from 'express';
@@ -7,6 +8,7 @@ import { pinoHttp } from 'pino-http';
 import { env } from './core/env.js';
 import { errorHandler, notFoundHandler } from './core/errors.js';
 import { logger } from './core/logger.js';
+import { serveClient } from './core/static.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { correctionsRouter } from './modules/corrections/corrections.routes.js';
 import { eggsRouter } from './modules/eggs/eggs.routes.js';
@@ -21,11 +23,16 @@ import { syncRouter } from './modules/sync/sync.routes.js';
 import { systemRouter } from './modules/system/system.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 
+export interface AppOptions {
+  /** Folder with the built phone app (client/dist). Served in production only. */
+  clientDir?: string;
+}
+
 /**
  * Builds the Express application. Kept separate from index.ts (which starts
  * listening) so tests can use the app without opening a port.
  */
-export function createApp() {
+export function createApp(options: AppOptions = {}) {
   const app = express();
 
   // Behind the hosting provider's proxy: trust the first hop for client IPs (rate limiting).
@@ -37,6 +44,8 @@ export function createApp() {
   );
 
   app.use(helmet());
+  // gzip responses: keeps the first download small on mobile data (NFR-4).
+  app.use(compression());
   app.use(
     cors({
       origin: env.CORS_ORIGIN,
@@ -85,6 +94,11 @@ export function createApp() {
   app.use('/api/v1', v1);
 
   app.use('/api', notFoundHandler);
+
+  if (options.clientDir && !serveClient(app, options.clientDir)) {
+    logger.warn(`Phone app not found in ${options.clientDir}; serving the API only`);
+  }
+
   app.use(errorHandler);
 
   return app;

@@ -36,6 +36,15 @@
         "API_TARGET=http://localhost:4001 npm run preview -w client"
       ],
       "port": 4173
+    },
+    {
+      "name": "prod-rehearsal",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd server && NODE_ENV=production PORT=4002 LOG_LEVEL=warn CORS_ORIGIN=http://localhost:4002 COOKIE_SECURE=true JWT_ACCESS_SECRET=$(openssl rand -hex 32) node --env-file=.env.test dist/index.js"
+      ],
+      "port": 4002
     }
   ]
 }
